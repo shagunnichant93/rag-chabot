@@ -9,5 +9,10 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "faiss-node": "^0.5.1",
+    "openai": "^7.71.0"
+  }
 }

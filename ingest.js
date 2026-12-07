@@ -2,7 +2,9 @@ import "dotenv/config";
 import fs from "fs";
 import path from "path";
 import OpenAI from "openai";
-import { IndexFlatL2 } from "faiss-node";
+
+import faiss from "faiss-node";
+const { IndexFlatL2 } = faiss;
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 

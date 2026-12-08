@@ -1,14 +1,11 @@
-import "dotenv/config";
 import fs from "fs";
 import readline from "readline";
-import OpenAI from "openai";
+import ollama from "ollama";
 import faiss from "faiss-node";
 const { IndexFlatL2 } = faiss;
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
-const EMBED_MODEL = "text-embedding-3-small";
-const CHAT_MODEL = "gpt-4o-mini";
+const EMBED_MODEL = "nomic-embed-text";
+const CHAT_MODEL = "llama3.2";
 const TOP_K = 3; // how many chunks to retrieve
 
 // Load the saved vector store
@@ -17,8 +14,8 @@ const chunks = JSON.parse(fs.readFileSync("./store/chunks.json", "utf-8"));
 
 async function answer(question) {
   // 1. Embed the question
-  const emb = await openai.embeddings.create({ model: EMBED_MODEL, input: question });
-  const queryVector = emb.data[0].embedding;
+  const emb = await ollama.embed({ model: EMBED_MODEL, input: question });
+  const queryVector = emb.embeddings[0];
 
   // 2. Find the most similar chunks
   const k = Math.min(TOP_K, index.ntotal());
@@ -29,9 +26,9 @@ async function answer(question) {
     .join("\n\n");
 
   // 3. Ask the LLM, forcing it to use only the context
-  const res = await openai.chat.completions.create({
+  const res = await ollama.chat({
     model: CHAT_MODEL,
-    temperature: 0,
+    options: { temperature: 0 },
     messages: [
       {
         role: "system",
@@ -44,7 +41,7 @@ async function answer(question) {
   });
 
   const sources = [...new Set(matches.map((m) => m.source))].join(", ");
-  return `${res.choices[0].message.content}\n(Sources: ${sources})`;
+  return `${res.message.content}\n(Sources: ${sources})`;
 }
 
 // Simple terminal chat loop

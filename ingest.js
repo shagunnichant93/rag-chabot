@@ -1,17 +1,13 @@
-import "dotenv/config";
 import fs from "fs";
 import path from "path";
-import OpenAI from "openai";
-
+import ollama from "ollama";
 import faiss from "faiss-node";
 const { IndexFlatL2 } = faiss;
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
 const DOCS_DIR = "./docs";
 const STORE_DIR = "./store";
-const EMBED_MODEL = "text-embedding-3-small"; // produces 1536 numbers per chunk
-const DIMENSION = 1536;
+const EMBED_MODEL = "nomic-embed-text"; // produces 768 numbers per chunk
+const DIMENSION = 768;
 
 // Split long text into overlapping pieces so ideas aren't cut in half
 function chunkText(text, size = 800, overlap = 150) {
@@ -27,8 +23,8 @@ function chunkText(text, size = 800, overlap = 150) {
 
 // Turn a list of texts into a list of embeddings
 async function embed(texts) {
-  const res = await openai.embeddings.create({ model: EMBED_MODEL, input: texts });
-  return res.data.map((d) => d.embedding);
+  const res = await ollama.embed({ model: EMBED_MODEL, input: texts });
+  return res.embeddings;
 }
 
 async function main() {
@@ -43,13 +39,13 @@ async function main() {
   }
   console.log(`Loaded ${files.length} file(s), ${chunks.length} chunk(s).`);
 
-  // 2. Create embeddings (in batches of 50)
+  // 2. Create embeddings (in batches of 20)
   const index = new IndexFlatL2(DIMENSION);
-  for (let i = 0; i < chunks.length; i += 50) {
-    const batch = chunks.slice(i, i + 50);
+  for (let i = 0; i < chunks.length; i += 20) {
+    const batch = chunks.slice(i, i + 20);
     const vectors = await embed(batch.map((c) => c.text));
     index.add(vectors.flat()); // FAISS wants one flat list of numbers
-    console.log(`Embedded ${Math.min(i + 50, chunks.length)}/${chunks.length}`);
+    console.log(`Embedded ${Math.min(i + 20, chunks.length)}/${chunks.length}`);
   }
 
   // 3. Save the FAISS index and the chunk texts
